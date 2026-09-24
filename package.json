@@ -167,7 +167,7 @@
     "webpack-merge": "6.0.1"
   },
   "dependencies": {
-    "@simonwep/pickr": "1.10.3",
+    "@simonwep/pickr": "^1.10.3",
     "better-sqlite3": "^13.2.0",
     "bufferutil": "^4.2.0",
     "comlink": "~4.3.1",
