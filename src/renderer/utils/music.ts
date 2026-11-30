@@ -54,6 +54,27 @@ export const getMusicFilePath = async(musicInfo: LX.Music.MusicInfo | LX.Downloa
   return ''
 }
 
+const SINGERS_RXP = /[、&;；/,，|]/
+/**
+ * 歌手名称格式化
+ * @param name 歌手名称，可能包含多个歌手，用 / ; , 等分隔
+ * @returns
+ */
+const singerFormat = (name: string) => {
+  if (!name) return ''
+  return SINGERS_RXP.test(name)
+    ? name
+      .split(SINGERS_RXP)
+      .map((s) => s.trim())
+      .filter((s) => s)
+      .join('、')
+    : name || ''
+}
+const getArtist = (metadata: IAudioMetadata) => {
+  const artists = metadata.common.getArtists() ?? []
+  return artists.length ? singerFormat(artists.join(';')) : ''
+}
+
 /**
  * 创建本地音乐信息对象
  * @param path 文件路径
@@ -75,7 +96,7 @@ export const createLocalMusicInfo = async(path: string): Promise<LX.Music.MusicI
   let ext = extname(path)
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   let name = (metadata.common.title || basename(path, ext)).trim()
-  let singer = metadata.common.artists?.length ? metadata.common.artists.map(a => a.trim()).join('、') : ''
+  let singer = getArtist(metadata)
   let interval = metadata.format.duration ? formatPlayTime(metadata.format.duration) : ''
   let albumName = metadata.common.album?.trim() ?? ''
 
