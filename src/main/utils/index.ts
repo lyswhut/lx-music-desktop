@@ -1,4 +1,4 @@
-import { encodePath, isUrl, throttle, isMac } from '@common/utils'
+import { buildBgUrl, throttle, isMac } from '@common/utils'
 import migrateSetting from '@common/utils/migrateSetting'
 import getStore from '@main/utils/store'
 import { STORE_NAMES, URL_SCHEME_RXP } from '@common/constants'
@@ -260,10 +260,10 @@ export const getTheme = () => {
     if (theme) {
       if (theme.config.extInfo['--background-image'] != 'none') {
         theme = copyTheme(theme)
-        theme.config.extInfo['--background-image'] =
-          isUrl(theme.config.extInfo['--background-image'])
-            ? `url(${theme.config.extInfo['--background-image']})`
-            : `url(${encodePath(joinPath(global.lxDataPath, 'theme_images', theme.config.extInfo['--background-image']))})`
+        theme.config.extInfo['--background-image'] = buildBgUrl(
+          theme.config.extInfo['--background-image'],
+          joinPath(global.lxDataPath, 'theme_images'),
+        )
       }
     } else {
       themeId = global.lx.appSetting['theme.id'] == 'auto' && shouldUseDarkColors ? 'black' : 'green'

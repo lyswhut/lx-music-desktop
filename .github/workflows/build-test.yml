@@ -18,6 +18,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Unit tests
+        run: npm test
+
       - name: Install Dependencies
         run: npm ci
 

@@ -1,5 +1,6 @@
 // 非业务工具方法
 
+import { join as joinPath } from 'node:path'
 import { pathToFileURL } from 'url'
 /**
  * 获取两个数之间的随机整数，大于等于min，小于max
@@ -190,6 +191,25 @@ export const sortInsert = <T>(arr: Array<{ num: number, data: T }>, data: { num:
 
 export const encodePath = (path: string) => {
   return pathToFileURL(path).href
+}
+
+// pathToFileURL 不会编码 ' ( )。未加引号的 CSS url() 会把 ' 当成非法字符、把 ) 当成结尾，
+// 因此 Windows 用户目录含单引号（如 C:\Users\a'su's\）时背景图无法显示。
+// https://github.com/lyswhut/lx-music-desktop/issues/3078
+const encodeCssUrlChar = (ch: string) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`
+
+export const toCssUrl = (url: string) => {
+  let encoded = ''
+  for (const ch of url) {
+    encoded += ch == '\'' || ch == '(' || ch == ')' ? encodeCssUrlChar(ch) : ch
+  }
+  return `url("${encoded.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}")`
+}
+
+export const buildBgUrl = (originUrl: string, dataPath: string): string => {
+  return isUrl(originUrl)
+    ? toCssUrl(originUrl)
+    : toCssUrl(encodePath(joinPath(dataPath, originUrl).replaceAll('\\', '/')))
 }
 
 
