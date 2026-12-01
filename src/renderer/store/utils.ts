@@ -5,8 +5,7 @@
 // export const getList = (listId: string | null): LX.Download.ListItem[] | LX.Music.MusicInfo[] => {
 //   return listId == 'download' ? downloadList : getListFromState(listId)
 // }
-import { encodePath, isUrl } from '@common/utils/common'
-import { joinPath } from '@common/utils/nodejs'
+import { buildBgUrl } from '@common/utils/common'
 import { markRaw, shallowReactive } from '@common/utils/vueTools'
 import { getThemes as getTheme } from '@renderer/utils/ipc'
 import { qualityList, themeInfo, themeShouldUseDarkColors } from './index'
@@ -15,11 +14,7 @@ export const assertApiSupport = (source: LX.Source): boolean => {
   return source == 'local' || qualityList.value[source] != null
 }
 
-export const buildBgUrl = (originUrl: string, dataPath: string): string => {
-  return isUrl(originUrl)
-    ? `url(${originUrl})`
-    : `url(${encodePath(joinPath(dataPath, originUrl).replaceAll('\\', '/'))})`
-}
+export { buildBgUrl }
 
 export const getThemes = (callback: (themeInfo: LX.ThemeInfo) => void) => {
   if (themeInfo.themes.length) {
