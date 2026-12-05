@@ -75,7 +75,10 @@ export const createLocalMusicInfo = async(path: string): Promise<LX.Music.MusicI
   let ext = extname(path)
   // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
   let name = (metadata.common.title || basename(path, ext)).trim()
-  let singer = metadata.common.artists?.length ? metadata.common.artists.map(a => a.trim()).join('、') : ''
+  const maxArtistEntries = 128
+  const maxArtistLength = 1024
+  let singer = metadata.common.artists?.slice(0, maxArtistEntries).map(a => a.slice(0, maxArtistLength).trim()).filter(Boolean).join('、') ||
+    metadata.common.artist?.slice(0, maxArtistLength).trim() || metadata.common.albumartist?.slice(0, maxArtistLength).trim() || ''
   let interval = metadata.format.duration ? formatPlayTime(metadata.format.duration) : ''
   let albumName = metadata.common.album?.trim() ?? ''
 
