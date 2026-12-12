@@ -17,7 +17,7 @@ export default {
     //   total: page == 1,
     //   offset: limit * (page - 1),
     // })
-    const searchRequest = eapiRequest('/api/search/song/list/page', {
+    const searchRequest = eapiRequest('/api/search/song/page', {
       keyword: str,
       needCorrect: '1',
       channel: 'typing',
@@ -39,7 +39,7 @@ export default {
     // console.log(rawList)
     if (!rawList) return []
     return rawList.map(item => {
-      item = item.baseInfo.simpleSongData
+      item = item.baseInfo
       const types = []
       const _types = {}
       let size
