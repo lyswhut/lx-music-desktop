@@ -47,7 +47,7 @@ export default {
     if (++retry > 2) throw new Error('failed')
     const params = `specialid=0&need_sort=1&module=CloudMusic&clientver=11409&pagesize=${limit}&global_collection_id=${id}&userid=0&page=${page}&type=1&area_code=1&appid=1005`
     const { body } = await httpFetch(
-      `http://pubsongscdn.tx.kugou.com/v2/get_other_list_file?${params}&signature=${signatureParams(params)}`
+      `http://pubsongscdn.tx.kugou.com/v2/get_other_list_file?${params}&signature=${signatureParams(params)}`,
     ).promise
     if (body.data?.info == null) return this.getSongListDetailByGlobalSpecialId(id, page, limit, retry)
     return body.data.info
