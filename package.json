@@ -174,7 +174,7 @@
     "electron-log": "^5.4.4",
     "font-list": "^2.1.0",
     "iconv-lite": "^0.7.3",
-    "image-size": "^1.1.0",
+    "image-size": "^2.1.0",
     "jschardet": "^4.1.0",
     "long": "^5.3.2",
     "message2call": "^0.1.3",
