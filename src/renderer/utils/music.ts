@@ -202,10 +202,13 @@ export const getLocalMusicFileLyric = async(path: string): Promise<LX.Music.Lyri
     const { detect } = await import('jschardet')
     const { confidence, encoding } = detect(lrcBuf)
     console.log('lrc file encoding', confidence, encoding)
-    if (encoding && confidence > 0.8) {
+    // jschardet 4 识别正确时置信度也可能很低（GBK 常在 0.2 左右），非文本内容则返回 null，因此不能再用置信度过滤
+    if (encoding) {
       const iconv = (await import('iconv-lite')).default
-      if (iconv.encodingExists(encoding)) {
-        const lrc = iconv.decode(lrcBuf, encoding)
+      // 带 BOM 的 UTF-8 会被识别为 UTF-8-SIG，iconv-lite 不支持该名称
+      const charset = encoding.toUpperCase() == 'UTF-8-SIG' ? 'UTF-8' : encoding
+      if (iconv.encodingExists(charset)) {
+        const lrc = iconv.decode(lrcBuf, charset)
         if (lrc) {
           return {
             lyric: lrc,
