@@ -7,3 +7,4 @@ Any Listen 的项目地址为 https://github.com/any-listen/any-listen
 
 - 修复解析本地文件歌手名称为空的问题
 - 修复 wy 歌曲搜索为空的问题（#3108）
+- 修复本地歌曲同目录的 lrc 歌词无法读取 ([#3128](https://github.com/lx-music/lx-music-desktop/issues/3128), @Claniel)
