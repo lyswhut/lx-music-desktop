@@ -19,6 +19,7 @@ module.exports = {
     '@types/better-sqlite3',
     'changelog-parser',
     'webpack-dev-server',
+    'jschardet',
 
     'eslint-plugin-vue',
     'vue-eslint-parser',
@@ -52,6 +53,7 @@ module.exports = {
   //   'typescript',
   //   '@types/node',
   //   'undici',
+  //   'jschardet',
 
   //   'eslint-plugin-vue',
   //   'vue-eslint-parser',
