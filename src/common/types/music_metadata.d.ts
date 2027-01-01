@@ -1,6 +1,6 @@
 import {
   type IAudioMetadata as iAudioMetadata,
-} from 'music-metadata/node'
+} from 'music-metadata'
 
 declare global {
   namespace LX {

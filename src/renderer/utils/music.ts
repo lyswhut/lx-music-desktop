@@ -1,7 +1,7 @@
 import { checkPath, joinPath, extname, basename, readFile, getFileStats } from '@common/utils/nodejs'
 import { formatPlayTime } from '@common/utils/common'
 import { decodeKrc } from '@common/utils/lyricUtils/kg'
-import { type IAudioMetadata } from 'music-metadata/node'
+import { type IAudioMetadata } from 'music-metadata'
 
 export const checkDownloadFileAvailable = async(musicInfo: LX.Download.ListItem, savePath: string): Promise<boolean> => {
   return musicInfo.isComplate && !/\.ape$/.test(musicInfo.metadata.fileName) &&
@@ -82,7 +82,7 @@ const getArtist = (metadata: IAudioMetadata) => {
  */
 export const createLocalMusicInfo = async(path: string): Promise<LX.Music.MusicInfoLocal | null> => {
   if (!await checkPath(path)) return null
-  const { parseFile } = await import('music-metadata/node')
+  const { parseFile } = await import('music-metadata')
 
   let metadata
   try {
@@ -127,7 +127,7 @@ const getFileMetadata = async(path: string) => {
   if (prevFileInfo.path == path) return prevFileInfo.promise
   prevFileInfo.path = path
   return prevFileInfo.promise = checkPath(path).then(async(isExist) => {
-    return isExist ? import('music-metadata/node').then(async({ parseFile }) => parseFile(path)).catch(err => {
+    return isExist ? import('music-metadata').then(async({ parseFile }) => parseFile(path)).catch(err => {
       console.log(err)
       return null
     }) : null
@@ -147,7 +147,7 @@ export const getLocalMusicFilePic = async(path: string) => {
   if (stats) return picPath
   const metadata = await getFileMetadata(path)
   if (!metadata) return null
-  const { selectCover } = await import('music-metadata/node')
+  const { selectCover } = await import('music-metadata')
   return selectCover(metadata.common.picture)
 }
 
