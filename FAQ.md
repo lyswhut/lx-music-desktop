@@ -233,7 +233,7 @@ Windows 7 系统系统需要安装 Powershell 5.1及以上版本才可正常获�
 
 想要查看当前 Powershell 版本可以在 Powershell 窗口输入命令：`Get-Host`
 
-最新 Powershell 安装包可以去官方 [Github releases](https://github.com/PowerShell/PowerShell/releases) 页下载，安装过程中若出现错误，请自行按照提示或者百度/Google解决。
+最新 Powershell 安装包可以去官方 [GitHub releases](https://github.com/PowerShell/PowerShell/releases) 页下载，安装过程中若出现错误，请自行按照提示或者百度/Google解决。
 
 ## 安装版安装失败，提示安装程序并未成功地运行完成
 
