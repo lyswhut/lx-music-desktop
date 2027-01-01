@@ -86,6 +86,7 @@
     <div v-show="!list.length" :class="$style.noItem">
       <p v-text="$t('no_item')" />
     </div>
+    <shuffle-progress :list="list" :list-id="listId" />
     <common-list-add-modal
       v-model:show="isShowListAdd" :is-move="isMove" :from-list-id="listId"
       :music-info="selectedAddMusicInfo" :exclude-list-id="excludeListIds" teleport="#view"
@@ -107,6 +108,7 @@
 import { clipboardWriteText } from '@common/utils/electron'
 import { assertApiSupport } from '@renderer/store/utils'
 import SearchList from './components/SearchList.vue'
+import ShuffleProgress from './components/ShuffleProgress.vue'
 import MusicSortModal from './components/MusicSortModal.vue'
 import MusicToggleModal from './components/MusicToggleModal.vue'
 import useListInfo from './useListInfo'
@@ -125,6 +127,7 @@ export default {
   name: 'MusicList',
   components: {
     SearchList,
+    ShuffleProgress,
     MusicSortModal,
     MusicToggleModal,
   },

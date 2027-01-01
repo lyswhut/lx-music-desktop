@@ -4,6 +4,7 @@ import { type ProgressInfo, type UpdateDownloadedEvent, type UpdateInfo } from '
 import { markRaw } from '@common/utils/vueTools'
 import * as hotKeys from '@common/hotKey'
 import { APP_EVENT_NAMES, DATA_KEYS, DEFAULT_SETTING } from '@common/constants'
+import { type ShuffleSnapshot } from '@renderer/core/player/shuffleQueue'
 
 type RemoveListener = () => void
 
@@ -190,6 +191,14 @@ export const saveLastStartInfo = (version: string) => {
 // 获取最后一次启动时的版本号
 export const getLastStartInfo = async() => {
   return rendererInvoke<string, string | null>(WIN_MAIN_RENDERER_EVENT_NAME.get_data, DATA_KEYS.lastStartInfo)
+}
+
+export const saveShuffleQueues = (data: Record<string, ShuffleSnapshot>) => {
+  rendererSend(WIN_MAIN_RENDERER_EVENT_NAME.save_data, { path: DATA_KEYS.shuffle, data })
+}
+
+export const getShuffleQueues = async() => {
+  return rendererInvoke<string, Record<string, ShuffleSnapshot> | null>(WIN_MAIN_RENDERER_EVENT_NAME.get_data, DATA_KEYS.shuffle)
 }
 
 export const savePlayInfo = (playInfo: LX.Player.SavedPlayInfo) => {

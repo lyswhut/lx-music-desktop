@@ -168,6 +168,10 @@
         <path d="M0 0h24v24H0z" fill="none" />
         <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z" />
       </g>
+      <g id="icon-list-shuffle" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 6h3c5 0 6 12 12 12h4m-3-3 3 3-3 3M2 18h3c2 0 3-2 4-3.5M13 9c1.5-2.5 2-3 4-3h4m-3-3 3 3-3 3" />
+        <path d="m13 12 2 2 5-5" />
+      </g>
       <g id="icon-list-random" fill="currentColor">
         <!-- 0 0 24 24-->
         <path d="M0 0h24v24H0z" fill="none" />

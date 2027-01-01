@@ -91,7 +91,7 @@ declare global {
       /**
        * 切歌模式
        */
-      'player.togglePlayMethod': 'listLoop' | 'random' | 'list' | 'singleLoop' | 'none'
+      'player.togglePlayMethod': 'listLoop' | 'random' | 'shuffle' | 'list' | 'singleLoop' | 'none'
 
       /**
        * 优先播放的音质

@@ -8,9 +8,13 @@ import { musicInfo, playMusicInfo, playInfo } from '@renderer/store/player/state
 // import { getList } from '@renderer/store/utils'
 import { appSetting } from '@renderer/store/setting'
 import { playNext } from '@renderer/core/player'
+import { markShuffleResult } from '@renderer/core/player/shuffle'
 import { updateListMusics } from '@renderer/store/list/action'
 
-const delaySavePlayInfo = throttle(savePlayInfo, 2000)
+const delaySavePlayInfo = throttle((info: LX.Player.SavedPlayInfo) => {
+  if (appSetting['player.togglePlayMethod'] == 'shuffle' && info.musicId != playMusicInfo.musicInfo?.id) return
+  savePlayInfo(info)
+}, 2000)
 
 export default () => {
   let restorePlayTime = 0
@@ -39,6 +43,7 @@ export default () => {
         mediaBuffer.playTime = 0
         if (appSetting['player.autoSkipOnError']) {
           console.warn('buffering end')
+          markShuffleResult('failed')
           void playNext(true)
         }
         return
@@ -132,7 +137,10 @@ export default () => {
     // setMaxplayTime(playProgress.maxPlayTime)
     handlePause()
     if (!playMusicInfo.isTempPlay && playMusicInfo.listId) {
-      delaySavePlayInfo({
+      // Preserve the current ID even if the user closes the app immediately after skipping.
+      const save = appSetting['player.togglePlayMethod'] == 'shuffle' && !window.lx.restorePlayInfo ? savePlayInfo : delaySavePlayInfo
+      save({
+        musicId: playMusicInfo.musicInfo?.id,
         time: playProgress.nowPlayTime,
         maxTime: playProgress.maxPlayTime,
         listId: playMusicInfo.listId,
@@ -145,6 +153,7 @@ export default () => {
     if (Math.abs(newValue - oldValue) > 2) window.app_event.activePlayProgressTransition()
     if (appSetting['player.isSavePlayTime'] && !playMusicInfo.isTempPlay) {
       delaySavePlayInfo({
+        musicId: playMusicInfo.musicInfo?.id,
         time: newValue,
         maxTime: playProgress.maxPlayTime,
         listId: playMusicInfo.listId as string,
@@ -155,6 +164,7 @@ export default () => {
   watch(() => playProgress.maxPlayTime, maxPlayTime => {
     if (!playMusicInfo.isTempPlay) {
       delaySavePlayInfo({
+        musicId: playMusicInfo.musicInfo?.id,
         time: playProgress.nowPlayTime,
         maxTime: maxPlayTime,
         listId: playMusicInfo.listId as string,
