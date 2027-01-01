@@ -352,8 +352,7 @@ export const exportPlayListToCSV = async(savePath: string,
 
   const filterStr = (str: string) => {
     if (!str) return ''
-    str = str.replace(/"/g, '""')
-    if (str.includes(',')) str = `"${str}"`
+    if (/[",]/.test(str)) str = `"${str.replace(/"/g, '""')}"`
     return str
   }
 
