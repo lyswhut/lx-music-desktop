@@ -1,6 +1,7 @@
 <template>
   <div :class="$style.list">
-    <div class="thead">
+    <search-list ref="searchBar" :list="list" :list-id="listId" :row-height="listItemHeight" @searching="searching = $event" />
+    <div v-show="!searching" class="thead">
       <table>
         <thead>
           <tr v-if="actionButtonsVisible">
@@ -21,7 +22,7 @@
         </thead>
       </table>
     </div>
-    <div v-show="list.length" ref="dom_listContent" :class="$style.content">
+    <div v-show="!searching && list.length" ref="dom_listContent" :class="$style.content">
       <base-virtualized-list
         v-if="actionButtonsVisible" ref="listRef" v-slot="{ item, index }" :list="list" key-name="id"
         :item-height="listItemHeight" container-class="scroll" content-class="list"
@@ -83,7 +84,7 @@
         </div>
       </base-virtualized-list>
     </div>
-    <div v-show="!list.length" :class="$style.noItem">
+    <div v-show="!searching && !list.length" :class="$style.noItem">
       <p v-text="$t('no_item')" />
     </div>
     <common-list-add-modal
@@ -96,7 +97,6 @@
     />
     <common-download-modal v-model:show="isShowDownload" :music-info="selectedDownloadMusicInfo" teleport="#view" :list-id="listId" />
     <common-download-multiple-modal v-model:show="isShowDownloadMultiple" :list="selectedList" teleport="#view" :list-id="listId" @confirm="removeAllSelect" />
-    <search-list :list="list" :visible="isShowSearchBar" @action="handleMusicSearchAction" />
     <music-sort-modal v-model:show="isShowMusicSortModal" :music-info="selectedSortMusicInfo" :selected-num="selectedNum" @confirm="sortMusic" />
     <music-toggle-modal v-model:show="isShowMusicToggleModal" :music-info="selectedToggleMusicInfo" @toggle="toggleSource" />
     <base-menu v-model="isShowItemMenu" :menus="menus" :xy="menuLocation" item-name="name" @menu-click="handleMenuClick" />
@@ -117,7 +117,7 @@ import useMusicDownload from './useMusicDownload'
 import useMusicAdd from './useMusicAdd'
 import useSort from './useSort'
 import useMusicActions from './useMusicActions'
-import useSearch from './useSearch'
+import { ref, nextTick } from 'vue'
 import useListScroll from './useListScroll'
 import useMusicToggle from './useMusicToggle'
 import { appSetting } from '@renderer/store/setting'
@@ -138,17 +138,23 @@ export default {
   setup(props, { emit }) {
     const actionButtonsVisible = appSetting['list.actionButtonsVisible']
 
-    let scrollIndex = null
-    let isAnimation = false
-    const handleRestoreScroll = (_scrollIndex, _isAnimation) => {
-      scrollIndex = _scrollIndex
-      isAnimation = _isAnimation
-      if (isAnimation) void restoreScroll(scrollIndex, isAnimation)
-      // console.log('handleRestoreScroll', scrollIndex, isAnimation)
+    const searching = ref(false)
+    const searchBar = ref(null)
+    let target = {}
+    const handleRestoreScroll = (index, animate, musicId) => {
+      searchBar.value?.clear()
+      target = { index, animate, musicId }
+      if (animate) onLoadedList()
     }
     const onLoadedList = () => {
-      // console.log('restoreScroll', scrollIndex, isAnimation)
-      void restoreScroll(scrollIndex, isAnimation)
+      const request = target
+      void nextTick(() => {
+        if (target != request) return
+        const { index, animate, musicId } = request
+        const position = musicId ? list.value.findIndex(track => track.id == musicId) : index
+        if (position != null && position < 0) return
+        void restoreScroll(position, animate)
+      })
     }
 
     const {
@@ -240,18 +246,9 @@ export default {
       handleRemoveMusic,
     })
 
-    const {
-      isShowSearchBar,
-      searchList,
-      handleMusicSearchAction,
-    } = useSearch({
-      setSelectedIndex,
-      handlePlayMusic,
-      listRef,
+    const { saveListPosition, restoreScroll } = useListScroll({
+      props, listRef, list, handleRestoreScroll, listItemHeight, setSelectedIndex,
     })
-
-    const { saveListPosition, restoreScroll } = useListScroll({ props, listRef, list, handleRestoreScroll })
-
 
     const handleListItemClick = (event, index) => {
       if (rightClickSelectedIndex.value > -1) return
@@ -338,9 +335,8 @@ export default {
 
       scrollToTop,
 
-      isShowSearchBar,
-      searchList,
-      handleMusicSearchAction,
+      searching,
+      searchBar,
 
       list,
       playerInfo,
@@ -364,6 +360,7 @@ export default {
 @import '@renderer/assets/styles/layout.less';
 
 .list {
+  min-width: 0;
   overflow: hidden;
   height: 100%;
   flex: auto;

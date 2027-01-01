@@ -38,7 +38,7 @@ export default {
     this.listId = id
     const scrollIndex = to.query.scrollIndex
     const isAnimation = from.query.id == to.query.id
-    this.$refs.musicList?.handleRestoreScroll(scrollIndex, isAnimation)
+    this.$refs.musicList?.handleRestoreScroll(scrollIndex, isAnimation, to.query.musicId)
 
     return {
       path: '/list',
