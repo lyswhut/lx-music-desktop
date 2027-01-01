@@ -70,15 +70,16 @@ export default {
       if (!this.autoPaste) return
       let dom_input = this.$refs.dom_input
       if (dom_input.selectionStart === null) return
-      let str = clipboardReadText()
-      str = str.trim()
-      str = str.replace(/\t|\r\n|\n|\r/g, ' ')
-      str = str.replace(/\s+/g, ' ')
-      const text = dom_input.value
-      // if (dom_input.selectionStart == dom_input.selectionEnd) {
-      const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
-      event.target.value = value
-      this.$emit('update:modelValue', value)
+      void clipboardReadText().then(str => {
+        str = str.trim()
+        str = str.replace(/\t|\r\n|\n|\r/g, ' ')
+        str = str.replace(/\s+/g, ' ')
+        const text = dom_input.value
+        // if (dom_input.selectionStart == dom_input.selectionEnd) {
+        const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
+        event.target.value = value
+        this.$emit('update:modelValue', value)
+      })
       // } else {
       //   clipboardWriteText(text.substring(dom_input.selectionStart, dom_input.selectionEnd))
       // }

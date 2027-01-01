@@ -197,19 +197,20 @@ export default {
       this.$refs.dom_scrollContainer.scrollTo(0, top)
     },
     handleContextMenu() {
-      let str = clipboardReadText()
-      str = str.trim()
-      str = str.replace(/\t|\r\n|\n|\r/g, ' ')
-      str = str.replace(/\s+/g, ' ')
-      let dom_input = this.$refs.dom_input
-      const text = dom_input.value
-      // if (dom_input.selectionStart == dom_input.selectionEnd) {
-      const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
-      // event.target.value = value
-      this.text = value
-      // } else {
-      //   clipboardWriteText(text.substring(dom_input.selectionStart, dom_input.selectionEnd))
-      // }
+      void clipboardReadText().then(str => {
+        str = str.trim()
+        str = str.replace(/\t|\r\n|\n|\r/g, ' ')
+        str = str.replace(/\s+/g, ' ')
+        let dom_input = this.$refs.dom_input
+        const text = dom_input.value
+        // if (dom_input.selectionStart == dom_input.selectionEnd) {
+        const value = text.substring(0, dom_input.selectionStart) + str + text.substring(dom_input.selectionEnd, text.length)
+        // event.target.value = value
+        this.text = value
+        // } else {
+        //   clipboardWriteText(text.substring(dom_input.selectionStart, dom_input.selectionEnd))
+        // }
+      })
     },
     async handleSearch() {
       if (!this.text.length) return this.resultList = []

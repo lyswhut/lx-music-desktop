@@ -1,4 +1,4 @@
-import { shell, clipboard } from 'electron'
+import { shell } from 'electron'
 
 
 /**
@@ -25,15 +25,15 @@ export const openUrl = async(url: string) => {
  * @param str
  */
 export const clipboardWriteText = (str: string) => {
-  clipboard.writeText(str)
+  void navigator.clipboard.writeText(str)
 }
 
 /**
  * 从剪贴板读取文本
  * @returns
  */
-export const clipboardReadText = (): string => {
-  return clipboard.readText()
+export const clipboardReadText = async(): Promise<string> => {
+  return navigator.clipboard.readText()
 }
 
 
