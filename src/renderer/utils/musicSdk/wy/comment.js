@@ -129,7 +129,7 @@ export default {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         origin: 'https://music.163.com',
-        Refere: 'http://music.163.com/',
+        Referer: 'https://music.163.com/',
       },
       form: weapi({
         cursor: cursorInfo.cursor,
@@ -158,7 +158,7 @@ export default {
       headers: {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
         origin: 'https://music.163.com',
-        Refere: 'http://music.163.com/',
+        Referer: 'https://music.163.com/',
       },
       form: weapi({
         rid: id,
