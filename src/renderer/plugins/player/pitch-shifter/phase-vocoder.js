@@ -53,7 +53,7 @@ class PhaseVocoderProcessor extends OLAProcessor {
 
     for (let i = 0; i < this.nbInputs; i++) {
       for (let j = 0; j < inputs[i].length; j++) {
-        // big assumption here: output is symetric to input
+        // big assumption here: output is symmetric to input
         let input = inputs[i][j]
         let output = outputs[i][j]
 
@@ -120,7 +120,7 @@ class PhaseVocoderProcessor extends OLAProcessor {
     }
   }
 
-  /** Shift peaks and regions of influence by pitchFactor into new specturm */
+  /** Shift peaks and regions of influence by pitchFactor into new spectrum */
   shiftPeaks(pitchFactor) {
     // zero-fill new spectrum
     this.freqComplexBufferShifted.fill(0)
