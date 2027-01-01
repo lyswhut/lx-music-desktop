@@ -108,7 +108,10 @@ export const createUserLists = (position: number, lists: LX.List.UserListInfo[])
 export const removeUserLists = (ids: string[]) => {
   deleteUserLists(ids)
   userLists &&= queryAllUserList()
-  for (const id of ids) rawPoss.delete(id)
+  for (const id of ids) {
+    rawPoss.delete(id)
+    musicLists.delete(id)
+  }
 }
 
 /**
