@@ -18,6 +18,7 @@ export default () => {
     switch (appSetting['player.togglePlayMethod']) {
       case 'listLoop': return t('player__play_toggle_mode_list_loop')
       case 'random': return t('player__play_toggle_mode_random')
+      case 'shuffle': return t('player__play_toggle_mode_shuffle')
       case 'singleLoop': return t('player__play_toggle_mode_single_loop')
       case 'list': return t('player__play_toggle_mode_list')
       default: return t('player__play_toggle_mode_off')

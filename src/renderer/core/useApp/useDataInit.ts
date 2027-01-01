@@ -6,6 +6,7 @@ import { getListMusics, getUserLists, registerAction } from '@renderer/store/lis
 
 import useInitUserApi from './useInitUserApi'
 import { play, playList } from '@renderer/core/player'
+import { initShuffle } from '@renderer/core/player/shuffle'
 import { onBeforeUnmount } from '@common/utils/vueTools'
 import { appSetting } from '@renderer/store/setting'
 import { playMusicInfo } from '@renderer/store/player/state'
@@ -16,6 +17,9 @@ const initPrevPlayInfo = async() => {
   window.lx.restorePlayInfo = null
   if (!info?.listId || info.index < 0) return
   const list = await getListMusics(info.listId)
+  if (info.musicId && appSetting['player.togglePlayMethod'] == 'shuffle') {
+    info.index = list.findIndex(track => track.id == info.musicId)
+  }
   if (!list[info.index]) return
   window.lx.restorePlayInfo = info
   playList(info.listId, info.index)
@@ -53,6 +57,7 @@ export default () => {
     window.lxData.userLists = await getUserLists() // 获取用户列表
     unregisterDislikeEvent = registerRemoteDislikeAction()
     await initDislikeInfo() // 获取不喜欢列表
+    await initShuffle().catch(err => log.error(err))
     await initPrevPlayInfo().catch(err => {
       log.error(err)
     }) // 初始化上次的歌曲播放信息

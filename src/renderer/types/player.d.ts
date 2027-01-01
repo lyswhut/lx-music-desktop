@@ -47,6 +47,7 @@ declare namespace LX {
     }
 
     interface SavedPlayInfo {
+      musicId?: string
       time: number
       maxTime: number
       listId: string

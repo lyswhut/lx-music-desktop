@@ -15,6 +15,7 @@ import {
 import { appSetting } from '@renderer/store/setting'
 import { getMusicUrl, getPicPath, getLyricInfo } from '../music/index'
 import { filterList } from './utils'
+import { markShuffleResult, selectShuffleTrack, shuffleTrack } from './shuffle'
 import { requestMsg } from '@renderer/utils/message'
 import { getRandom } from '@renderer/utils/index'
 import { addListMusics, removeListMusics } from '@renderer/store/list/action'
@@ -43,6 +44,7 @@ const createDelayNextTimeout = (delay: number) => {
       timeout = null
       if (window.lx.isPlayedStop) return
       console.warn('delay next timeout timeout', delay)
+      markShuffleResult('failed')
       void playNext(true)
     }, delay)
   }
@@ -136,6 +138,7 @@ export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
   }).catch((err: any) => {
     console.log(err)
     setAllStatus(err.message)
+    markShuffleResult('failed')
     window.app_event.error()
     if (appSetting['player.autoSkipOnError']) addDelayNextTimeout()
   }).finally(() => {
@@ -189,6 +192,7 @@ const handlePlay = () => {
   window.lx.isPlayedStop &&= false
 
   resetRandomNextMusicInfo()
+  selectShuffleTrack()
   if (window.lx.restorePlayInfo) {
     void handleRestorePlay(window.lx.restorePlayInfo)
     window.lx.restorePlayInfo = null
@@ -290,6 +294,9 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
 
   if (playMusicInfo.musicInfo == null) return null
 
+  if (appSetting['player.togglePlayMethod'] == 'shuffle') {
+    return playInfo.playerListId ? shuffleTrack(playInfo.playerListId, 'peek') : null
+  }
   if (randomNextMusicInfo.info) return randomNextMusicInfo.info
 
   // console.log(playInfo.playerListId)
@@ -320,6 +327,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
     if (index < playedList.length) return playedList[index]
   }
   // const isCheckFile = findNum > 2 // 针对下载列表，如果超过两次都碰到无效歌曲，则过滤整个列表内的无效歌曲
+  const toggleMode = appSetting['player.togglePlayMethod']
   let { filteredList, playerIndex } = await filterList({ // 过滤已播放歌曲
     listId: currentListId,
     list: currentList,
@@ -328,7 +336,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
     isNext: true,
   })
 
-  if (!filteredList.length) return null
+  if (!filteredList.length || toggleMode != appSetting['player.togglePlayMethod'] || currentListId != playInfo.playerListId) return null
   // let currentIndex: number = filteredList.indexOf(currentList[playInfo.playerPlayIndex])
   if (playerIndex == -1 && filteredList.length) playerIndex = 0
   let nextIndex = playerIndex
@@ -397,6 +405,13 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     console.log('currentListId empty')
     return
   }
+  if (appSetting['player.togglePlayMethod'] == 'shuffle') {
+    if (!isAutoToggle) markShuffleResult('skipped')
+    const next = shuffleTrack(currentListId, 'next')
+    if (next) handlePlayNext(next)
+    else handleToggleStop()
+    return
+  }
   const currentList = getList(currentListId)
 
   if (playedList.length) { // 移除已播放列表内不存在原列表的歌曲
@@ -430,6 +445,7 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     return
   }
   // const isCheckFile = findNum > 2 // 针对下载列表，如果超过两次都碰到无效歌曲，则过滤整个列表内的无效歌曲
+  const toggleMode = appSetting['player.togglePlayMethod']
   let { filteredList, playerIndex } = await filterList({ // 过滤已播放歌曲
     listId: currentListId,
     list: currentList,
@@ -438,6 +454,7 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     isNext: true,
   })
 
+  if (appSetting['player.togglePlayMethod'] != toggleMode || playInfo.playerListId != currentListId) return
   if (!filteredList.length) {
     handleToggleStop()
     console.log('filtered list empty')
@@ -499,6 +516,11 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     handleToggleStop()
     return
   }
+  if (appSetting['player.togglePlayMethod'] == 'shuffle') {
+    const prev = shuffleTrack(currentListId, 'prev')
+    if (prev) handlePlayNext(prev)
+    return
+  }
   const currentList = getList(currentListId)
 
   if (playedList.length) {
@@ -528,6 +550,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
   }
 
   // const isCheckFile = findNum > 2
+  const toggleMode = appSetting['player.togglePlayMethod']
   let { filteredList, playerIndex } = await filterList({ // 过滤已播放歌曲
     listId: currentListId,
     list: currentList,
@@ -535,6 +558,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     playerMusicInfo: currentList[playInfo.playerPlayIndex],
     isNext: false,
   })
+  if (appSetting['player.togglePlayMethod'] != toggleMode || playInfo.playerListId != currentListId) return
   if (!filteredList.length) {
     handleToggleStop()
     return

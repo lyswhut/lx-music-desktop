@@ -37,6 +37,7 @@ import useSoundEffect from './useSoundEffect'
 import useMaxOutputChannelCount from './useMaxOutputChannelCount'
 import { setPowerSaveBlocker } from '@renderer/core/player/utils'
 import usePreloadNextMusic from './usePreloadNextMusic'
+import { markShuffleResult, selectShuffleTrack } from '@renderer/core/player/shuffle'
 
 
 export default () => {
@@ -87,6 +88,7 @@ export default () => {
   }
   const handleEnded = () => {
     // setTimeout(() => {
+    markShuffleResult('ended')
     setAllStatus(t('player__end'))
     if (window.lx.isPlayedStop) {
       console.log('played stop')
@@ -127,6 +129,7 @@ export default () => {
   watch(() => appSetting['player.togglePlayMethod'], newValue => {
     // setLoopPlay(newValue == 'singleLoop')
     if (playedList.length) clearPlayedList()
+    if (newValue == 'shuffle') selectShuffleTrack()
     if (newValue == 'random' && playMusicInfo.musicInfo && !playMusicInfo.isTempPlay) addPlayedList({ ...(playMusicInfo as LX.Player.PlayMusicInfo) })
   })
 

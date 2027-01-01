@@ -5,6 +5,7 @@ import { setStop, isEmpty } from '@renderer/plugins/player'
 import { playNext, setMusicUrl } from '@renderer/core/player'
 import { setAllStatus } from '@renderer/store/player/action'
 import { appSetting } from '@renderer/store/setting'
+import { markShuffleResult } from '@renderer/core/player/shuffle'
 
 export default () => {
   const t = useI18n()
@@ -26,6 +27,7 @@ export default () => {
       // 如果加载超时，则尝试刷新URL
       if (prevTimeoutId == musicInfo.id) {
         prevTimeoutId = null
+        markShuffleResult('failed')
         void playNext(true)
       } else {
         prevTimeoutId = musicInfo.id
@@ -68,6 +70,7 @@ export default () => {
   }
 
   const handlePlaying = () => {
+    markShuffleResult('playing')
     setAllStatus('')
     clearLoadingTimeout()
   }
@@ -94,6 +97,7 @@ export default () => {
       return
     }
 
+    markShuffleResult('failed')
     if (appSetting['player.autoSkipOnError']) {
       if (document.hidden) {
         console.warn('error skip to next')

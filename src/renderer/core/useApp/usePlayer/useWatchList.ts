@@ -4,6 +4,7 @@ import { playInfo, playMusicInfo } from '@renderer/store/player/state'
 import { setPlayMusicInfo, updatePlayIndex } from '@renderer/store/player/action'
 import { throttle } from '@common/utils'
 import { playNext, stop } from '@renderer/core/player'
+import { refreshShuffle } from '@renderer/core/player/shuffle'
 
 const changedListIds = new Set<string | null>()
 
@@ -29,6 +30,7 @@ export default () => {
 
   const handleListChange = (listIds: string[]) => {
     for (const id of listIds) {
+      refreshShuffle(id)
       changedListIds.add(id)
     }
     throttleListChange()

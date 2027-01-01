@@ -19,6 +19,9 @@
       >
         <use xlink:href="#icon-list-random" />
       </svg>
+      <svg v-else-if="appSetting['player.togglePlayMethod'] == 'shuffle'" width="100%" viewBox="0 0 24 24">
+        <use xlink:href="#icon-list-shuffle" />
+      </svg>
       <svg
         v-else-if="appSetting['player.togglePlayMethod'] == 'list'"
         version="1.1"
@@ -52,6 +55,9 @@
           <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="100%" viewBox="0 0 24 24" space="preserve">
             <use xlink:href="#icon-list-random" />
           </svg>
+        </button>
+        <button :class="$style.btn" :aria-label="$t('player__play_toggle_mode_shuffle')" @click="toggleMode('shuffle')">
+          <svg width="100%" viewBox="0 0 24 24"><use xlink:href="#icon-list-shuffle" /></svg>
         </button>
         <button :class="$style.btn" :aria-label="$t('player__play_toggle_mode_list')" @click="toggleMode('list')">
           <svg version="1.1" xmlns="http://www.w3.org/2000/svg" xlink="http://www.w3.org/1999/xlink" width="100%" viewBox="0 0 32 32" space="preserve">
