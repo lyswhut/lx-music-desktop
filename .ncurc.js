@@ -20,6 +20,8 @@ module.exports = {
     'changelog-parser',
     'webpack-dev-server',
     'jschardet',
+    'iconv-lite',
+    'ts-loader',
 
     'eslint-plugin-vue',
     'vue-eslint-parser',
