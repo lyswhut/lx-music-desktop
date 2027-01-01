@@ -1,7 +1,7 @@
 // import { throttle } from '@common/utils'
 
 import { SPLIT_CHAR } from '@common/constants'
-import { filterFileName, sortInsert, similar, arrPushByPosition, arrShuffle } from '@common/utils/common'
+import { filterFileName, similar, arrPushByPosition, arrShuffle } from '@common/utils/common'
 import { joinPath, saveStrToFile } from '@common/utils/nodejs'
 import { createLocalMusicInfo } from '@renderer/utils/music'
 
@@ -242,43 +242,28 @@ export const filterDuplicateMusic = async(list: LX.Music.MusicInfo[], isFilterVa
   return duplicateNames.map(name => listMap.get(name)!).flat()
 }
 
-export const searchListMusic = (list: LX.Music.MusicInfo[], text: string) => {
-  const fullMathNameResults = new Set<LX.Music.MusicInfo>()
-  const fullMathSingerResults = new Set<LX.Music.MusicInfo>()
-  const fullMathAlbumResults = new Set<LX.Music.MusicInfo>()
-  const textLower = text.toLowerCase()
-  for (const mInfo of list) {
-    if (mInfo.name?.toLowerCase().includes(textLower)) {
-      fullMathNameResults.add(mInfo)
-    } else if (mInfo.singer?.toLowerCase().includes(textLower)) {
-      fullMathSingerResults.add(mInfo)
-    } else if (mInfo.meta.albumName?.toLowerCase().includes(textLower)) {
-      fullMathAlbumResults.add(mInfo)
+// Return positions only. The renderer already has the tracks and their list IDs.
+export const searchListMusic = (list: Array<[string, string, string]>, text: string) => {
+  const query = text.toLowerCase()
+  const results: Array<{ index: number, rank: number, score: number }> = []
+  list.forEach((fields, index) => {
+    const rank = fields.findIndex(value => value.toLowerCase().includes(query))
+    if (rank >= 0) {
+      results.push({ index, rank, score: 0 })
+      return
     }
-  }
-  let result: LX.Music.MusicInfo[] = []
-  let rxp = new RegExp(text.split('').map(s => s.replace(/[.*+?^${}()|[\]\\]/, '\\$&')).join('.*') + '.*', 'i')
-  for (const mInfo of list) {
-    if (fullMathNameResults.has(mInfo) || fullMathSingerResults.has(mInfo) || fullMathAlbumResults.has(mInfo)) continue
-
-    const str = `${mInfo.name}${mInfo.singer}${mInfo.meta.albumName ? mInfo.meta.albumName : ''}`
-    if (rxp.test(str)) result.push(mInfo)
-  }
-
-  const sortedList: Array<{ num: number, data: LX.Music.MusicInfo }> = []
-
-  for (const mInfo of result) {
-    sortInsert(sortedList, {
-      num: similar(text, `${mInfo.name}${mInfo.singer}${mInfo.meta.albumName ? mInfo.meta.albumName : ''}`),
-      data: mInfo,
-    })
-  }
-  return [
-    ...fullMathNameResults.values(),
-    ...fullMathSingerResults.values(),
-    ...fullMathAlbumResults.values(),
-    ...sortedList.map(item => item.data).reverse(),
-  ]
+    // Ordered fuzzy match without the backtracking cost of .* between characters.
+    const joined = fields.join('')
+    const lower = joined.toLowerCase()
+    let offset = 0
+    for (const char of query) {
+      const pos = lower.indexOf(char, offset)
+      if (pos < 0) return
+      offset = pos + char.length
+    }
+    results.push({ index, rank: 3, score: similar(text, joined) })
+  })
+  return results
 }
 
 /**
