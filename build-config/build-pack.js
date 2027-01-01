@@ -2,7 +2,12 @@
 
 const builder = require('electron-builder')
 const beforePack = require('./build-before-pack')
-const afterPack = require('./build-after-pack')
+// Sparkle（mac 应用内更新）按 SPARKLE_PUBLIC_ED_KEY 门控：没配公钥的构建（上游 CI、未配置密钥的贡献者）
+// 沿用原钩子，产物与接入前完全一致；不显式设置 mac.identity，未配置证书时由 erk 的钩子补 ad-hoc 签名
+const hasSparkleKey = !!process.env.SPARKLE_PUBLIC_ED_KEY
+const afterPack = hasSparkleKey
+  ? require('electron-release-kit/after-pack')
+  : require('./build-after-pack')
 
 /**
 * @type {import('electron-builder').Configuration}
@@ -257,7 +262,8 @@ const createTarget = {
       case 'dmg':
         macOptions.artifactName = `\${productName}-\${version}-${arch}.\${ext}`
         return {
-          buildOptions: { mac: ['dmg'] },
+          // 配了 Sparkle 公钥时加打 zip 更新包（Sparkle 只认 zip），zip 与 dmg 共用同一 artifactName 规则
+          buildOptions: { mac: hasSparkleKey ? ['dmg', 'zip'] : ['dmg'] },
           options: macOptions,
         }
       default: throw new Error('Unknown package type: ' + packageType)
