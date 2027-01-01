@@ -179,6 +179,9 @@ declare global {
        */
       'player.isSavePlayTime': boolean
 
+      /** 在本机记录听歌时长 */
+      'player.recordListening': boolean
+
       /**
        * 是否启用音频可视化
        */

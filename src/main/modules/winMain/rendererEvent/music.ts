@@ -1,8 +1,40 @@
+import { validListeningEntry, validListeningQuery, validListeningRange } from '@common/listening'
 import { WIN_MAIN_RENDERER_EVENT_NAME } from '@common/ipcNames'
 import { mainHandle } from '@common/mainIpc'
+import { showSaveDialog } from '../main'
 
 
 export default () => {
+  // 关闭记录后只接受关闭前已采样的尾段和重试。
+  let disabledAt = 0
+  global.lx.event_app.on('updated_config', (_, setting) => {
+    if (setting['player.recordListening'] === false) disabledAt = Date.now()
+  })
+  mainHandle<LX.Listening.Entry>(WIN_MAIN_RENDERER_EVENT_NAME.listening_save, async({ params }) => {
+    if (!validListeningEntry(params)) throw new Error('Invalid listening entry')
+    if (!global.lx.appSetting['player.recordListening'] && params.end > disabledAt) return
+    await global.lx.worker.dbService.saveListening(params)
+  })
+  mainHandle<LX.Listening.Query, LX.Listening.Result>(WIN_MAIN_RENDERER_EVENT_NAME.listening_get, async({ params }) => {
+    if (!validListeningQuery(params)) throw new Error('Invalid listening query')
+    return global.lx.worker.dbService.getListening(params)
+  })
+  mainHandle(WIN_MAIN_RENDERER_EVENT_NAME.listening_clear, async() => {
+    await global.lx.worker.dbService.clearListening()
+  })
+  mainHandle<LX.Listening.ExportOptions, boolean>(WIN_MAIN_RENDERER_EVENT_NAME.listening_export, async({ params }) => {
+    const { from, to } = params
+    const includeEvents = params.includeEvents === true
+    if (!validListeningRange(params)) throw new Error('Invalid listening range')
+    const result = await showSaveDialog({
+      defaultPath: `LX-${from}_${to}${includeEvents ? '-full' : ''}.json`,
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    })
+    if (!result || result.canceled || !result.filePath) return false
+    await global.lx.worker.dbService.exportListening({ from, to, includeEvents }, result.filePath)
+    return true
+  })
+
   // =========================歌词=========================
   mainHandle<string, LX.Player.LyricInfo>(WIN_MAIN_RENDERER_EVENT_NAME.get_palyer_lyric, async({ params: id }) => {
     // return (getStore(LRC_EDITED, true, false).get(id) as LX.Music.LyricInfo | undefined) ??

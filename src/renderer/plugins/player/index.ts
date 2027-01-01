@@ -418,7 +418,7 @@ export const setLoopPlay = (isLoop: boolean) => {
 }
 
 export const getPlaybackRate = (): number => {
-  return audio?.defaultPlaybackRate ?? 1
+  return audio?.playbackRate ?? 1
 }
 
 export const setPlaybackRate = (rate: number) => {
@@ -547,6 +547,17 @@ export const onTimeupdate = (callback: Noop) => {
   audio.addEventListener('timeupdate', callback)
   return () => {
     audio?.removeEventListener('timeupdate', callback)
+  }
+}
+
+// 包括播放器内部缓冲恢复时的跳转，不一定经过 UI 的 setProgress。
+export const onSeekChange = (seeking: Noop, seeked: Noop) => {
+  if (!audio) throw new Error('audio not defined')
+  audio.addEventListener('seeking', seeking)
+  audio.addEventListener('seeked', seeked)
+  return () => {
+    audio?.removeEventListener('seeking', seeking)
+    audio?.removeEventListener('seeked', seeked)
   }
 }
 
