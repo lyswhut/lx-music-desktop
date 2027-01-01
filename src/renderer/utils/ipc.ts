@@ -7,6 +7,11 @@ import { APP_EVENT_NAMES, DATA_KEYS, DEFAULT_SETTING } from '@common/constants'
 
 type RemoveListener = () => void
 
+export const saveListening = async(entry: LX.Listening.Entry) => rendererInvoke(WIN_MAIN_RENDERER_EVENT_NAME.listening_save, entry)
+export const getListening = async(query: LX.Listening.Query) => rendererInvoke<LX.Listening.Query, LX.Listening.Result>(WIN_MAIN_RENDERER_EVENT_NAME.listening_get, query)
+export const clearListening = async() => rendererInvoke(WIN_MAIN_RENDERER_EVENT_NAME.listening_clear)
+export const exportListening = async(range: LX.Listening.ExportOptions) => rendererInvoke<LX.Listening.ExportOptions, boolean>(WIN_MAIN_RENDERER_EVENT_NAME.listening_export, range)
+
 export const getSetting = async() => {
   return rendererInvoke<LX.AppSetting>(CMMON_EVENT_NAME.get_app_setting)
 }

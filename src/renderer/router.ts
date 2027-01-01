@@ -55,6 +55,12 @@ const router = createRouter({
       },
     },
     {
+      path: '/listening',
+      name: 'Listening',
+      component: async() => import('./views/Listening/index.vue'),
+      meta: { name: 'Listening' },
+    },
+    {
       path: '/setting',
       name: 'Setting',
       component: require('./views/Setting/index.vue').default,

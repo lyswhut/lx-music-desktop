@@ -60,6 +60,10 @@ const modules = {
     set_power_save_blocker: 'set_power_save_blocker',
 
     player_status: 'player_status',
+    listening_save: 'listening_save',
+    listening_get: 'listening_get',
+    listening_clear: 'listening_clear',
+    listening_export: 'listening_export',
     change_tray: 'change_tray',
     quit_update: 'quit_update',
     update_check: 'update_check',

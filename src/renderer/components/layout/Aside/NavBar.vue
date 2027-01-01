@@ -74,6 +74,15 @@ export default {
           name: 'Download',
         },
         {
+          to: '/listening',
+          tips: t('listening__title'),
+          icon: '#icon-listening',
+          iconSize: '0 0 24 24',
+          size,
+          name: 'Listening',
+          enable: true,
+        },
+        {
           to: '/setting',
           tips: t('setting'),
           icon: '#icon-setting',

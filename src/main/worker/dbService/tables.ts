@@ -113,6 +113,7 @@ type Tables = 'db_info'
 | 'music_url'
 | 'download_list'
 | 'dislike_list'
+| 'listening'
 
 const tables = new Map<Tables, string>()
 
@@ -226,6 +227,24 @@ tables.set('dislike_list', `
   );
 `)
 
+tables.set('listening', `
+  CREATE TABLE "listening" (
+    "day" TEXT NOT NULL,
+    "session" INTEGER NOT NULL,
+    "start" INTEGER NOT NULL,
+    "end" INTEGER NOT NULL,
+    "utcOffset" INTEGER NOT NULL,
+    "duration" INTEGER NOT NULL,
+    "name" TEXT NOT NULL,
+    "singer" TEXT NOT NULL,
+    "album" TEXT NOT NULL,
+    "source" TEXT NOT NULL,
+    "ms" INTEGER NOT NULL,
+    "plays" INTEGER NOT NULL,
+    PRIMARY KEY("day", "start")
+  );
+`)
+
 export default tables
 
-export const DB_VERSION = '2'
+export const DB_VERSION = '3'

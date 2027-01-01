@@ -21,7 +21,8 @@ export const mergeSetting = (newSetting: Partial<LX.AppSetting>) => {
 }
 
 export const updateSetting = window.lxData.updateSetting = (setting: Partial<LX.AppSetting>) => {
-  // console.warn(setting)
+  // 先同步停止采样，确保最后一段的保存请求排在关闭记录的 IPC 之前。
+  if (setting['player.recordListening'] === false) appSetting['player.recordListening'] = false
   void saveSetting(setting)
 }
 

@@ -8,6 +8,10 @@ dd
   .gap-top
     base-checkbox(id="setting_player_save_play_time" :model-value="appSetting['player.isSavePlayTime']" :label="$t('setting__play_save_play_time')" @update:model-value="updateSetting({'player.isSavePlayTime': $event})")
   .gap-top
+    base-checkbox(id="setting_player_record_listening" :model-value="appSetting['player.recordListening']" :label="$t('listening__enable')" @update:model-value="updateSetting({'player.recordListening': $event})")
+    svg-icon(class="help-icon" name="help-circle-outline" :aria-label="$t('listening__tip')")
+    base-btn.gap-left(min @click="handleClearListening") {{ $t('listening__clear') }}
+  .gap-top
     base-checkbox(id="setting_player_auto_clean_played_list" :model-value="appSetting['player.isAutoCleanPlayedList']" :label="$t('setting__play_auto_clean_played_list')" @update:model-value="updateSetting({'player.isAutoCleanPlayedList': $event})")
     svg-icon(class="help-icon" name="help-circle-outline" :aria-label="$t('setting__play_auto_clean_played_list_tip')")
   .gap-top
@@ -55,6 +59,7 @@ import { useI18n } from '@renderer/plugins/i18n'
 import { appSetting, saveMediaDeviceId, updateSetting } from '@renderer/store/setting'
 import { setPowerSaveBlocker } from '@renderer/core/player/utils'
 import { isPlay } from '@renderer/store/player/state'
+import { clearListeningHistory } from '@renderer/core/useApp/usePlayer/useListening'
 import { TRY_QUALITYS_LIST } from '@renderer/core/music/utils'
 import { isMac } from '@common/utils'
 
@@ -138,7 +143,17 @@ export default {
     }
 
 
+    const handleClearListening = async() => {
+      if (!await dialog.confirm(t('listening__confirm'))) return
+      try {
+        await clearListeningHistory()
+      } catch {
+        await dialog({ message: t('listening__clear_error'), confirmButtonText: t('alert_button_text') })
+      }
+    }
+
     return {
+      handleClearListening,
       appSetting,
       updateSetting,
       mediaDevices,
