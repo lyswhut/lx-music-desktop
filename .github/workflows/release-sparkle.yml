@@ -1,0 +1,189 @@
+# macOS Sparkle 发版 CI：独立 workflow，不改动现有 release.yml。
+# 链路与本地发布一致：tag push（v*）构建双架构包 + 签 appcast + 建【草稿】Release；人工在浏览器点 Publish 后，
+# release published 事件自动把 appcast XML 与 version.json 写到 appcast 分支。
+# 测试 tag（与 package.json 版本不一致）只出草稿，appcast 更新会被版本校验拦下。
+# 防并发加固：tag 已有 Release（草稿或已发布）时 build job 在装依赖前整段跳过，不再产生 untagged 空草稿、
+# 不覆盖人工上传的资产；appcast job 遇 release tag 与 package.json 版本不一致只告警并跳过，不再红 X 失败。
+# 不用 erk 官方 reusable workflow：sparkleOnly 模式下 kit 不提供 erk build/发布（erk 源码 plan.mjs:63），且本项目没有 PR→main 发版流。
+name: Release Sparkle
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-sparkle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    env:
+      # 构建期只给公钥与两个地址，私钥只在签名步骤注入
+      SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+      SPARKLE_FEED_URL: ${{ vars.SPARKLE_FEED_URL }}
+      SPARKLE_DOWNLOAD_URL: ${{ vars.SPARKLE_DOWNLOAD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # package.json 里的 fork 依赖声明为 ssh://git@github.com，runner 没有部署密钥，改写成 https 拉取
+      - name: Git ssh URL 转 https
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - name: 记录版本与 tag
+        run: |
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          echo "TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+
+      # 浏览器发布（内联建 tag）时 tag 与 Release 同时诞生，CI 若继续构建会把资产写进已有人工 Release。
+      # 这里在装依赖前先查一次：草稿或已发布都算存在，存在即整段跳过。
+      - name: 已有 Release 则跳过构建与草稿创建（草稿或已发布都算，防覆盖人工上传的资产）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::tag $TAG 已存在 Release（草稿或已发布），跳过构建与草稿创建，避免覆盖人工上传的资产"
+            echo "SKIP_BUILD=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: tag 与 package.json 版本不一致时警告（测试 tag 允许出草稿，appcast 分支不会更新）
+        run: |
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "::warning::tag $TAG 与 package.json 的 v$VERSION 不一致：仅构建草稿供 CI 验证"
+          fi
+
+      - name: 安装依赖
+        if: env.SKIP_BUILD != '1'
+        run: npm ci
+
+      - name: 构建 dist
+        if: env.SKIP_BUILD != '1'
+        run: npm run build
+
+      - name: 打包 x64
+        if: env.SKIP_BUILD != '1'
+        run: npm run pack:mac:dmg
+
+      - name: 打包 arm64
+        if: env.SKIP_BUILD != '1'
+        run: npm run pack:mac:dmg:arm64
+
+      - name: 核对 zip 内嵌 Sparkle
+        if: env.SKIP_BUILD != '1'
+        run: |
+          set -e
+          for arch in arm64 x64; do
+            zip="build/lx-music-desktop-$VERSION-$arch.zip"
+            unzip -l "$zip" | grep -q 'Contents/Resources/sparkle/bridge.node' || { echo "::error::$zip 缺 sparkle/bridge.node"; exit 1; }
+            unzip -l "$zip" | grep -q 'Contents/Frameworks/Sparkle.framework' || { echo "::error::$zip 缺 Sparkle.framework"; exit 1; }
+            echo "$zip 内嵌 Sparkle ✓"
+          done
+
+      - name: 生成按架构发布说明（来源 publish/changeLog.md，发版前先更新它）
+        if: env.SKIP_BUILD != '1'
+        run: |
+          mkdir -p release-payload
+          for arch in arm64 x64; do
+            {
+              echo "# lx-music-desktop v$VERSION 更新说明"
+              echo
+              cat publish/changeLog.md
+            } > "release-payload/release-notes-$VERSION-$arch.md"
+          done
+
+      - name: 签 appcast（EdDSA 私钥只在此步注入，不进其他步骤与子进程环境）
+        if: env.SKIP_BUILD != '1'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          for arch in arm64 x64; do
+            npx erk appcast "build/lx-music-desktop-$VERSION-$arch.zip" \
+              --notes "release-payload/release-notes-$VERSION-$arch.md" \
+              --base "$SPARKLE_DOWNLOAD_URL" \
+              --releases "https://github.com/$GITHUB_REPOSITORY/releases" \
+              --out release-payload
+          done
+
+      - name: 创建草稿 Release 并上传资产（人工检查后点 Publish，CI 不做正式发布）
+        if: env.SKIP_BUILD != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --draft --verify-tag \
+            --title "$TAG" \
+            --notes "CI 自动构建草稿：双架构 zip/dmg + 按架构发布说明 + appcast 签名。人工检查后在浏览器点 Publish 发布。"
+          gh release upload "$TAG" --clobber \
+            "build/lx-music-desktop-$VERSION-arm64.zip" \
+            "build/lx-music-desktop-$VERSION-arm64.dmg" \
+            "build/lx-music-desktop-$VERSION-x64.zip" \
+            "build/lx-music-desktop-$VERSION-x64.dmg" \
+            "release-payload/release-notes-$VERSION-arm64.md" \
+            "release-payload/release-notes-$VERSION-x64.md" \
+            "release-payload/appcast-arm64.xml" \
+            "release-payload/appcast-x64.xml"
+
+  # 人工点 Publish 后触发：tag 与 package.json 版本一致时正常更新 appcast 分支；
+  # 不一致（演练/测试 tag）只告警并整段跳过，不再硬失败，错版本也写不进 appcast 分支。
+  # 从 Release 资产取回 appcast XML 写到 appcast 分支，并更新 version.json。
+  appcast:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    env:
+      TAG_NAME: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验 release tag 与 package.json 版本一致（不一致只告警并跳过，不再硬失败）
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "$TAG_NAME" != "v$VERSION" ]; then
+            echo "::warning::release tag $TAG_NAME 与 package.json 的 v$VERSION 不一致，跳过 appcast 分支更新（演练/测试 tag 场景）"
+            echo "SKIP_APPCAST=1" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: 从 Release 资产取回 appcast XML
+        if: env.SKIP_APPCAST != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'appcast-arm64.xml' --pattern 'appcast-x64.xml' --dir /tmp/appcast-assets
+
+      - name: 检出 appcast 分支
+        if: env.SKIP_APPCAST != '1'
+        uses: actions/checkout@v4
+        with:
+          ref: appcast
+          path: appcast-branch
+
+      - name: 更新 version.json 并提交（显式 add 三个文件，禁用 -A：appcast 分支无 .gitignore）
+        if: env.SKIP_APPCAST != '1'
+        run: |
+          cp /tmp/appcast-assets/appcast-arm64.xml /tmp/appcast-assets/appcast-x64.xml appcast-branch/
+          node - <<'EOF'
+            const fs = require('fs')
+            const version = process.env.VERSION
+            const desc = fs.readFileSync('publish/changeLog.md', 'utf8').trim()
+            const file = 'appcast-branch/version.json'
+            const existing = JSON.parse(fs.readFileSync(file, 'utf8'))
+            const history = [{ version, desc }, ...existing.history.filter(h => h.version !== version)]
+            fs.writeFileSync(file, JSON.stringify({ version, desc, history }))
+          EOF
+          cd appcast-branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json appcast-arm64.xml appcast-x64.xml
+          git diff --cached --quiet || git commit -m "发布 v$VERSION 更新源"
+          git push origin appcast

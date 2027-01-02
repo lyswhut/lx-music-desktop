@@ -1,0 +1,9 @@
+{
+  "sparkleOnly": true,
+  "hooks": {
+    "afterPack": "./build-config/build-after-pack.js"
+  },
+  "sparkle": {
+    "allowInsecureFeed": true
+  }
+}
